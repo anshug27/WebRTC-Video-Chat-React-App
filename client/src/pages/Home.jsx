@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSocket } from "../providers/Socket";
-import useNavigate from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { useCallback } from "react";
 
 const HomePage = () => {
   const { socket } = useSocket();
@@ -16,14 +17,20 @@ const HomePage = () => {
     setRoomId("");
   };
 
-  const handleRoomJoined = ({ roomId }) => {
-    console.log("Room joined successfully with ", roomId);
-    navigate(`/room/${roomId}`);
-  };
+  const handleRoomJoined = useCallback(
+    ({ roomId }) => {
+      console.log("Room joined successfully with ", roomId);
+      navigate(`/room/${roomId}`);
+    },
+    [navigate],
+  );
 
   useEffect(() => {
     socket.on("joined-room", handleRoomJoined);
-  }, [socket]);
+    return () => {
+      socket.off("joined-room", handleRoomJoined);
+    };
+  }, [handleRoomJoined, socket]);
 
   return (
     <>

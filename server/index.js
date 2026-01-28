@@ -10,6 +10,7 @@ const app = express();
 app.use(bodyParser.json());
 
 const emailToSocketMap = new Map();
+const socketToEmailMap = new Map();
 
 io.on("connection", (socket) => {
   console.log("new connection");
@@ -19,9 +20,23 @@ io.on("connection", (socket) => {
     console.log("User", emailId, " joined Room ", roomId);
 
     emailToSocketMap.set(emailId, socket.id);
+    socketToEmailMap.set(socket.id, emailId);
     socket.join(roomId);
     socket.emit("joined-room", { roomId });
     socket.broadcast.to(roomId).emit("user-joined", { emailId });
+  });
+
+  socket.on("call-user", (data) => {
+    const { emailId, offer } = data;
+    const fromEmail = socketToEmailMap.get(socket.id);
+    const targetSocketId = emailToSocketMap.get(emailId);
+    socket.to(targetSocketId).emit("incoming-call", { from: fromEmail, offer });
+  });
+
+  socket.on("call-accepted", (data) => {
+    const { emailId, ans } = data;
+    const targetSocketId = emailToSocketMap.get(emailId);
+    socket.to(targetSocketId).emit("call-accepted", { ans });
   });
 });
 
